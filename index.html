@@ -1,350 +1,252 @@
-import React, { useState, useMemo } from 'react';
-import { Search, MapPin, MessageCircle, Music, Zap, Heart, Share2, TrendingUp, BarChart3, Users } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEGAPORT AI OBSERVER 2026 | 大港 20 週年實時觀測</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #050505;
+            color: #f4f4f5;
+        }
 
-// 2026 大港開唱陣容與 Threads 評價整理資料庫
-const ARTISTS_DATA = [
-  { 
-    id: 1, 
-    name: '謝金燕', 
-    stage: '女神龍', 
-    date: '03/22', 
-    tags: ['初代女神', '電音', '大港回歸'], 
-    color: 'from-yellow-400 via-amber-500 to-orange-600',
-    accent: 'border-yellow-400/50',
-    bg: 'bg-amber-950/20',
-    stats: { sentiment: 98, threads_count: '12.5k', hot_keyword: '姐姐、凍齡、道具' },
-    reviews: [
-      { user: '@jeannie_fan', text: '謝金燕真的太扯，50幾歲體力比我還好，全場大合唱《姐姐》我直接噴淚！', likes: 2100 },
-      { user: '@kaohsiung_girl', text: '這次的舞台道具又升級了，巨大的香蕉船是怎樣啦哈哈哈，太強了！', likes: 1800 },
-      { user: '@threads_daily', text: '大港女神實至名歸，電音組曲完全沒有冷場，南台灣最嗨的一晚。', likes: 950 }
-    ]
-  },
-  { 
-    id: 2, 
-    name: '結束バンド (Kessoku Band)', 
-    stage: '南霸天', 
-    date: '03/21', 
-    tags: ['孤獨搖滾', '日本', '海外首演'], 
-    color: 'from-pink-400 via-yellow-400 to-cyan-400',
-    accent: 'border-pink-400/50',
-    bg: 'bg-zinc-900/60',
-    stats: { sentiment: 96, threads_count: '25.8k', hot_keyword: '小孤獨、Solo、排隊' },
-    reviews: [
-      { user: '@bocchi_fan', text: '不敢相信我真的在大港看到結束樂團...小孤獨的吉他 Solo 真的跟動畫裡一樣帥！', likes: 4500 },
-      { user: '@music_jp', text: '南霸天舞台音場超級好，喜多郁代的歌聲響徹駁二，死而無憾。', likes: 3200 },
-      { user: '@otaku_life', text: '周邊排隊排了 4 小時還是沒買到毛巾，Threads 上有人要轉讓嗎？QQ', likes: 1200 }
-    ]
-  },
-  { 
-    id: 3, 
-    name: 'milet', 
-    stage: '南霸天', 
-    date: '03/21', 
-    tags: ['J-Pop', '女神', '日本'], 
-    color: 'from-purple-500 to-rose-500',
-    accent: 'border-purple-400/50',
-    bg: 'bg-purple-950/20',
-    stats: { sentiment: 99, threads_count: '18.2k', hot_keyword: '女神、中文、歌聲' },
-    reviews: [
-      { user: '@milet_love', text: 'milet 的中文進步超多！說「高雄我愛你們」的時候全場都融化了。', likes: 2800 },
-      { user: '@jpop_lover', text: '現場唱《Anytime Anywhere》的時候，全場亮起手機燈海，真的好美。', likes: 1900 }
-    ]
-  },
-  { 
-    id: 4, 
-    name: '滅火器 Fire EX.', 
-    stage: '南霸天', 
-    date: '03/22', 
-    tags: ['龐克', '高雄', '大港土地公'], 
-    color: 'from-orange-600 to-red-800',
-    accent: 'border-orange-500/50',
-    bg: 'bg-orange-950/20',
-    stats: { sentiment: 95, threads_count: '15k', hot_keyword: '主場、大合唱、感動' },
-    reviews: [
-      { user: '@kaohsiung_guy', text: '回到高雄的滅火器就是無敵的。最後一首《人生》全場衝浪，這就是大港！', likes: 3100 },
-      { user: '@punk_rocker', text: '聽滅火器就是為了那個氣氛，20週年版改編超有誠意。', likes: 1500 }
-    ]
-  },
-  { 
-    id: 5, 
-    name: '血肉果汁機 ft. 陳亞蘭', 
-    stage: '南霸天', 
-    date: '03/22', 
-    tags: ['金屬', '歌仔戲', '視帝'], 
-    color: 'from-red-700 via-orange-900 to-zinc-900',
-    accent: 'border-red-500/50',
-    bg: 'bg-red-950/20',
-    stats: { sentiment: 94, threads_count: '9.8k', hot_keyword: '跨界、視帝、粗殘' },
-    reviews: [
-      { user: '@metal_head', text: '陳亞蘭穿龍袍出來的時候我以為我眼花了，這跨界太狂了！', likes: 2400 },
-      { user: '@flesh_fan', text: '血肉的氣場加上歌仔戲的唱腔，竟然完全不突兀，大港才看得到的組合。', likes: 1600 }
-    ]
-  },
-  { 
-    id: 6, 
-    name: '妮妃雅 ft. 李竺芯', 
-    stage: '海龍王', 
-    date: '03/22', 
-    tags: ['變裝皇后', '香蕉', '文化跨界'], 
-    color: 'from-yellow-300 to-yellow-600',
-    accent: 'border-yellow-200/50',
-    bg: 'bg-yellow-900/10',
-    stats: { sentiment: 97, threads_count: '11k', hot_keyword: '香蕉、藝術、自信' },
-    reviews: [
-      { user: '@drag_lover', text: '妮妃雅的服裝就是藝術品，把海龍王舞台變成巴黎時裝週現場。', likes: 3300 },
-      { user: '@taiwan_culture', text: '跟李竺芯的合作結合了傳統跟前衛，看到台灣多元文化的生命力！', likes: 2100 }
-    ]
-  }
-];
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-const App = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeStage, setActiveStage] = useState('全部');
-  const [selectedArtist, setSelectedArtist] = useState(null);
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0a0a0a; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; }
 
-  const stages = ['全部', '南霸天', '女神龍', '海龍王', '藍寶石'];
+        .glass-effect { background: rgba(10, 10, 10, 0.8); backdrop-filter: blur(20px); }
 
-  const filteredArtists = useMemo(() => {
-    return ARTISTS_DATA.filter(artist => {
-      const matchesSearch = artist.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStage = activeStage === '全部' || artist.stage === activeStage;
-      return matchesSearch && matchesStage;
-    });
-  }, [searchTerm, activeStage]);
+        .loading-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .3; }
+        }
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-orange-500 selection:text-white">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-xl border-b border-zinc-800/50">
-        <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-orange-600 p-2.5 rounded-xl shadow-lg shadow-orange-900/20">
-              <Zap className="w-6 h-6 text-white fill-current" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-black tracking-tighter italic leading-none">
-                MEGAPORT <span className="text-orange-500">THREADS</span>
-              </h1>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-zinc-500 uppercase">20th Anniversary Hub</span>
-            </div>
-          </div>
-          
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-            <input
-              type="text"
-              placeholder="輸入歌手名稱瀏覽即時回饋..."
-              className="w-full bg-zinc-900/50 border border-zinc-800 rounded-full py-2.5 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all placeholder:text-zinc-600 text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
-      </header>
+        .modal-enter { animation: zoomIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body class="selection:bg-orange-500 selection:text-white">
 
-      <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        {/* Stage Filter */}
-        <div className="flex overflow-x-auto pb-6 gap-3 no-scrollbar">
-          {stages.map(stage => (
-            <button
-              key={stage}
-              onClick={() => setActiveStage(stage)}
-              className={`px-6 py-2 rounded-full whitespace-nowrap font-black text-[11px] tracking-widest transition-all uppercase border-2 ${
-                activeStage === stage 
-                ? 'bg-orange-600 border-orange-600 text-white shadow-xl shadow-orange-900/30' 
-                : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700'
-              }`}
-            >
-              {stage}
-            </button>
-          ))}
-        </div>
-
-        {/* Artist Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-8">
-          {filteredArtists.map(artist => (
-            <div 
-              key={artist.id}
-              onClick={() => setSelectedArtist(artist)}
-              className={`group relative overflow-hidden rounded-[2.5rem] border-2 transition-all cursor-pointer hover:-translate-y-2 active:scale-95 ${artist.accent} ${artist.bg} p-1`}
-            >
-              {/* Glow */}
-              <div className={`absolute -right-4 -top-4 w-32 h-32 rounded-full bg-gradient-to-br ${artist.color} opacity-10 blur-3xl group-hover:opacity-40 transition-opacity`}></div>
-              
-              <div className="relative z-10 p-8 flex flex-col h-full">
-                <div className="flex justify-between items-start mb-6">
-                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${artist.color} flex items-center justify-center shadow-lg group-hover:rotate-6 transition-transform duration-500`}>
-                    <TrendingUp className="w-7 h-7 text-white" />
-                  </div>
-                  <div className="flex flex-col items-end">
-                    <span className="text-[10px] font-black text-zinc-500 font-mono tracking-tighter">{artist.date}</span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded bg-white/10 text-white mt-1 uppercase italic">
-                      {artist.stage}
-                    </span>
-                  </div>
+    <!-- Header -->
+    <header class="sticky top-0 z-40 glass-effect border-b border-zinc-800/50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-orange-600 p-2.5 rounded-xl shadow-lg shadow-orange-900/40 text-white animate-bounce-slow">
+                    <i class="fa-solid fa-wand-sparkles text-xl"></i>
                 </div>
-                
-                <h3 className="text-2xl font-black mb-2 group-hover:text-white transition-colors uppercase leading-tight">
-                  {artist.name}
-                </h3>
-                
-                {/* Sentiment Mini Stats */}
-                <div className="flex gap-4 mb-6">
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-400">
-                    <Heart className="w-3 h-3 fill-current" /> {artist.stats.sentiment}% 好評
-                  </div>
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-zinc-400">
-                    <MessageCircle className="w-3 h-3" /> {artist.stats.threads_count}
-                  </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-tighter italic leading-none">
+                        MEGAPORT <span class="text-orange-500 underline decoration-4">AI</span> HUB
+                    </h1>
+                    <span class="text-[9px] font-bold tracking-[0.3em] text-zinc-500 uppercase">Real-time Threads Observer • 2026</span>
                 </div>
-
-                <div className="mt-auto pt-6 border-t border-white/5 flex items-center justify-between">
-                  <span className="text-[10px] font-black tracking-widest text-zinc-500 uppercase">點擊查看熱門回饋</span>
-                  <div className={`p-2 rounded-full bg-gradient-to-r ${artist.color}`}>
-                    <Share2 className="w-3 h-3 text-white" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </main>
-
-      {/* Internal Content Modal (The "Aggregator" view) */}
-      {selectedArtist && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 backdrop-blur-3xl bg-black/80 animate-in fade-in duration-300">
-          <div className="bg-zinc-900 w-full max-w-3xl max-h-[90vh] rounded-[3.5rem] overflow-hidden shadow-2xl border border-white/10 flex flex-col scale-in-center">
-            
-            {/* Modal Header */}
-            <div className={`p-10 bg-gradient-to-br ${selectedArtist.color} text-white relative`}>
-              <button 
-                onClick={() => setSelectedArtist(null)}
-                className="absolute top-8 right-8 bg-black/20 hover:bg-black/40 p-3 rounded-full backdrop-blur-md transition-all active:scale-90"
-              >
-                ✕
-              </button>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] bg-white/20 px-4 py-1.5 rounded-full">2026 MEGAPORT FEEDBACK</span>
-              </div>
-              <h2 className="text-5xl font-black mb-6 tracking-tighter uppercase italic leading-none">{selectedArtist.name}</h2>
-              
-              <div className="grid grid-cols-3 gap-4">
-                <div className="bg-black/20 p-4 rounded-2xl flex flex-col items-center justify-center">
-                  <Heart className="w-5 h-5 text-rose-400 fill-current mb-1" />
-                  <span className="text-xl font-black">{selectedArtist.stats.sentiment}%</span>
-                  <span className="text-[9px] font-bold text-white/60 uppercase">好評率</span>
-                </div>
-                <div className="bg-black/20 p-4 rounded-2xl flex flex-col items-center justify-center">
-                  <BarChart3 className="w-5 h-5 text-blue-400 mb-1" />
-                  <span className="text-xl font-black">{selectedArtist.stats.threads_count}</span>
-                  <span className="text-[9px] font-bold text-white/60 uppercase">Threads 討論</span>
-                </div>
-                <div className="bg-black/20 p-4 rounded-2xl flex flex-col items-center justify-center">
-                  <Users className="w-5 h-5 text-emerald-400 mb-1" />
-                  <span className="text-[10px] font-black uppercase">LIVE 現場</span>
-                  <span className="text-[9px] font-bold text-white/60 uppercase">{selectedArtist.stage}</span>
-                </div>
-              </div>
             </div>
             
-            {/* Modal Body - Threads Feed */}
-            <div className="flex-1 overflow-y-auto p-10 custom-scrollbar space-y-10">
-              
-              {/* Keywords Summary */}
-              <section>
-                <h4 className="text-xs font-black text-zinc-500 uppercase tracking-widest mb-4">社群熱搜關鍵字</h4>
-                <div className="flex flex-wrap gap-2">
-                  {selectedArtist.stats.hot_keyword.split('、').map(kw => (
-                    <span key={kw} className={`px-4 py-2 rounded-xl bg-gradient-to-r ${selectedArtist.color} bg-opacity-10 border border-white/5 text-sm font-bold`}>
-                      #{kw}
-                    </span>
-                  ))}
-                  <span className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-400 text-sm font-bold border border-white/5">#2026大港開唱</span>
-                </div>
-              </section>
-
-              {/* Simulated Threads Feed */}
-              <section>
-                <div className="flex items-center justify-between mb-6">
-                  <h4 className="text-lg font-black tracking-tighter uppercase flex items-center gap-2">
-                    <MessageCircle className="w-5 h-5 text-orange-500" /> 精選 Threads 評價
-                  </h4>
-                  <span className="text-[10px] font-bold text-zinc-500">SORT BY HOTTEST</span>
-                </div>
-
-                <div className="space-y-6">
-                  {selectedArtist.reviews.map((review, idx) => (
-                    <div key={idx} className="bg-zinc-800/40 p-8 rounded-[2.5rem] border border-white/5 hover:border-white/10 transition-colors group">
-                      <div className="flex justify-between items-center mb-4">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${selectedArtist.color} opacity-80 animate-pulse`}></div>
-                          <div>
-                            <span className="block text-sm font-black text-orange-400 tracking-tight">{review.user}</span>
-                            <span className="text-[9px] text-zinc-600 font-bold uppercase tracking-widest">Verified Listener</span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] text-zinc-600 font-mono">15m ago</span>
-                      </div>
-                      <p className="text-zinc-200 text-base leading-relaxed mb-6 font-medium">
-                        {review.text}
-                      </p>
-                      <div className="flex items-center gap-6">
-                        <button className="flex items-center gap-2 text-xs font-black text-rose-500/80 hover:text-rose-500 transition-colors">
-                          <Heart className="w-4 h-4" /> {review.likes}
-                        </button>
-                        <button className="flex items-center gap-2 text-xs font-black text-zinc-500 hover:text-white transition-colors">
-                          <MessageCircle className="w-4 h-4" /> {Math.floor(review.likes / 5)}
-                        </button>
-                        <button className="flex items-center gap-2 text-xs font-black text-zinc-500 hover:text-white transition-colors ml-auto">
-                          <Share2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Bottom Call to action (Inside the app) */}
-              <div className="p-10 rounded-[3rem] bg-zinc-950 border border-white/5 text-center">
-                <div className="w-16 h-1 w-16 bg-zinc-800 mx-auto rounded-full mb-8"></div>
-                <p className="text-zinc-500 text-xs font-bold mb-6 italic leading-relaxed">
-                  以上內容由大港 Threads 觀測小組 <br/> 針對 2026 現場討論即時整理匯總。
-                </p>
-                <div className="flex gap-4">
-                  <button 
-                    onClick={() => setSelectedArtist(null)}
-                    className="flex-1 bg-zinc-800 text-zinc-300 py-4 rounded-2xl font-black text-sm tracking-widest hover:bg-zinc-700 transition-colors"
-                  >
-                    關閉瀏覽
-                  </button>
-                  <button 
-                    className={`flex-1 bg-gradient-to-r ${selectedArtist.color} text-white py-4 rounded-2xl font-black text-sm tracking-widest hover:brightness-110 shadow-xl transition-all`}
-                  >
-                    收藏此歌手回饋
-                  </button>
-                </div>
-              </div>
+            <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 text-sm"></i>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="搜尋歌手並啟動 AI 即時評價分析..."
+                    class="w-full bg-zinc-900/80 border border-zinc-800 rounded-2xl py-3 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-orange-500/50 transition-all placeholder:text-zinc-700 text-sm font-bold"
+                >
             </div>
-          </div>
         </div>
-      )}
+    </header>
 
-      {/* Footer */}
-      <footer className="max-w-7xl mx-auto px-4 py-20 text-center">
-        <div className="flex justify-center items-center gap-4 mb-8">
-          <div className="h-[1px] w-12 bg-zinc-800"></div>
-          <Zap className="w-5 h-5 text-orange-600" />
-          <div className="h-[1px] w-12 bg-zinc-800"></div>
+    <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <!-- Stage Filter -->
+        <div id="filterContainer" class="flex overflow-x-auto pb-6 gap-3 no-scrollbar"></div>
+
+        <!-- Artist Grid -->
+        <div id="artistGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-40 border-2 border-dashed border-zinc-900 rounded-[3rem]">
+            <i class="fa-solid fa-ghost text-4xl text-zinc-800 mb-4"></i>
+            <p class="text-zinc-500 font-black tracking-widest uppercase italic">該歌手尚未登船... 請重新搜尋</p>
         </div>
-        <p className="text-zinc-600 text-[10px] font-black tracking-[0.4em] uppercase">
-          Megaport Festival 2026 • Threads Content Hub
-        </p>
-        <p className="text-zinc-800 text-[9px] mt-4 font-bold italic uppercase">
-          Life is a pogo, keep jumping in the pit.
-        </p>
-      </footer>
+    </main>
+
+    <!-- Modal Aggregator -->
+    <div id="modalOverlay" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 sm:p-6 backdrop-blur-2xl bg-black/90 transition-opacity duration-300">
+        <div id="modalContent" class="bg-zinc-950 w-full max-w-4xl max-h-[92vh] rounded-[3rem] overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.8)] border border-white/5 flex flex-col modal-enter">
+            <!-- Content will be injected by JS -->
+        </div>
     </div>
-  );
-};
 
-export default App;
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 py-20 text-center border-t border-zinc-900/50 mt-12">
+        <p class="text-zinc-700 text-[9px] font-black tracking-[0.5em] uppercase">
+            Powered by Gemini 2.5 AI • Google Search Grounding
+        </p>
+        <p class="text-zinc-800 text-[8px] mt-2 font-bold italic">© 2026 MEGAPORT FESTIVAL CONTENT AGGREGATOR</p>
+    </footer>
+
+    <script>
+        const apiKey = ""; // 執行環境將自動提供
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'megaport-2026';
+
+        const ARTISTS_DATA = [
+            { id: 1, name: '謝金燕', stage: '女神龍', date: '03/22', tags: ['電音女神', '姐姐'], color: 'from-amber-400 to-orange-700', accent: 'border-amber-500/30' },
+            { id: 2, name: '結束バンド', stage: '南霸天', date: '03/21', tags: ['孤獨搖滾', '日本'], color: 'from-pink-500 via-yellow-400 to-cyan-500', accent: 'border-pink-500/30' },
+            { id: 3, name: 'milet', stage: '南霸天', date: '03/21', tags: ['J-Pop', '日本'], color: 'from-purple-600 to-rose-600', accent: 'border-purple-500/30' },
+            { id: 4, name: '滅火器 Fire EX.', stage: '南霸天', date: '03/22', tags: ['高雄', '龐克'], color: 'from-orange-600 to-red-800', accent: 'border-red-500/30' },
+            { id: 5, name: 'AiNA THE END', stage: '女神龍', date: '03/21', tags: ['BiSH', '前衛'], color: 'from-zinc-700 to-black', accent: 'border-zinc-500/30' },
+            { id: 6, name: '血肉果汁機', stage: '南霸天', date: '03/22', tags: ['金屬', '殺翻'], color: 'from-red-600 to-zinc-900', accent: 'border-red-600/30' },
+            { id: 7, name: '妮妃雅 Nymphia', stage: '海龍王', date: '03/22', tags: ['變裝皇后', '香蕉'], color: 'from-yellow-300 to-yellow-600', accent: 'border-yellow-400/30' },
+            { id: 8, name: '拍謝少年', stage: '海龍王', date: '03/22', tags: ['虱目魚', '搖滾'], color: 'from-cyan-400 to-blue-700', accent: 'border-cyan-400/30' }
+        ];
+
+        let searchTerm = '';
+        let activeStage = '全部';
+        const stages = ['全部', '南霸天', '女神龍', '海龍王', '藍寶石'];
+
+        const artistGrid = document.getElementById('artistGrid');
+        const filterContainer = document.getElementById('filterContainer');
+        const searchInput = document.getElementById('searchInput');
+        const emptyState = document.getElementById('emptyState');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalContent = document.getElementById('modalContent');
+
+        function renderFilters() {
+            filterContainer.innerHTML = stages.map(stage => `
+                <button onclick="setStage('${stage}')" class="px-6 py-2.5 rounded-xl whitespace-nowrap font-black text-[10px] tracking-widest transition-all uppercase border-2 ${
+                    activeStage === stage ? 'bg-orange-600 border-orange-600 text-white' : 'bg-zinc-900/50 border-zinc-800 text-zinc-500'
+                }">${stage}</button>
+            `).join('');
+        }
+
+        function renderArtists() {
+            const filtered = ARTISTS_DATA.filter(a => (activeStage === '全部' || a.stage === activeStage) && a.name.includes(searchTerm));
+            emptyState.classList.toggle('hidden', filtered.length > 0);
+            artistGrid.innerHTML = filtered.map(a => `
+                <div onclick="openModal(${a.id})" class="group relative overflow-hidden rounded-[2rem] border transition-all cursor-pointer hover:-translate-y-2 ${a.accent} bg-zinc-900/20 p-6 flex flex-col min-h-[220px]">
+                    <div class="absolute -right-6 -top-6 w-32 h-32 rounded-full bg-gradient-to-br ${a.color} opacity-5 blur-2xl group-hover:opacity-20 transition-opacity"></div>
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${a.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><i class="fa-solid fa-bolt text-white"></i></div>
+                        <div class="text-right"><span class="block text-[10px] font-black text-zinc-600 font-mono tracking-tighter italic uppercase">${a.stage} STAGE</span><span class="block text-[10px] font-black text-white mt-1 uppercase italic">${a.date}</span></div>
+                    </div>
+                    <h3 class="text-xl font-black mb-4 group-hover:text-orange-500 transition-colors uppercase leading-tight">${a.name}</h3>
+                    <div class="mt-auto flex justify-between items-center"><span class="text-[9px] font-black tracking-widest text-zinc-600 uppercase">點擊啟動 AI 分析</span><i class="fa-solid fa-arrow-right text-xs text-zinc-800 group-hover:text-orange-500"></i></div>
+                </div>
+            `).join('');
+        }
+
+        async function fetchAIReviews(artistName) {
+            const systemPrompt = `你是一個資深音樂祭評論員，負責監測 2026 年大港開唱（Megaport Festival）的 Threads 討論。
+            請根據使用者的搜尋，利用 Google Search 找出該歌手在 2026 大港開唱的真實現場表現評價、驚喜橋段、群眾反應。
+            然後，以「Threads 風格」整理出 3-4 則短小精悍的評論（包含使用者名稱、好評率、熱門關鍵字）。
+            請用繁體中文回應，並輸出為 JSON 格式：
+            { "sentiment": 數字, "threads_count": "討論數", "hot_keywords": ["關鍵字1", "關鍵字2"], "reviews": [{ "user": "@名稱", "text": "內容", "likes": 數字 }] }`;
+
+            const userQuery = `請找出 2026 年大港開唱中，歌手「${artistName}」的現場回饋與 Threads 評價。`;
+
+            let delay = 1000;
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userQuery }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] },
+                            tools: [{ "google_search": {} }],
+                            generationConfig: { responseMimeType: "application/json" }
+                        })
+                    });
+                    const result = await response.json();
+                    return JSON.parse(result.candidates[0].content.parts[0].text);
+                } catch (e) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+            throw new Error('AI 觀測中斷，請重試。');
+        }
+
+        async function openModal(id) {
+            const artist = ARTISTS_DATA.find(a => a.id === id);
+            modalOverlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            
+            // Loading State
+            modalContent.innerHTML = `
+                <div class="flex-1 flex flex-col items-center justify-center p-20 text-center">
+                    <div class="w-16 h-16 border-4 border-orange-600 border-t-transparent rounded-full animate-spin mb-8"></div>
+                    <h3 class="text-2xl font-black italic mb-2">AI 正在 Threads 上抓取回饋...</h3>
+                    <p class="text-zinc-600 text-sm font-bold uppercase tracking-widest loading-pulse">正在透過 Google Search Grounding 分析 ${artist.name} 的現場反應</p>
+                </div>
+            `;
+
+            try {
+                const data = await fetchAIReviews(artist.name);
+                modalContent.innerHTML = `
+                    <div class="p-10 bg-gradient-to-br ${artist.color} text-white relative">
+                        <button onclick="closeModal()" class="absolute top-8 right-8 bg-black/20 hover:bg-black/40 p-3 rounded-full backdrop-blur-md transition-all active:scale-90">✕</button>
+                        <div class="flex items-center gap-2 mb-4"><span class="text-[10px] font-black uppercase tracking-[0.3em] bg-white/20 px-3 py-1 rounded-full italic">AI Real-time Feed</span></div>
+                        <h2 class="text-5xl font-black mb-8 tracking-tighter uppercase italic leading-none underline decoration-8 decoration-black/20">${artist.name}</h2>
+                        <div class="grid grid-cols-3 gap-4 font-black">
+                            <div class="bg-black/20 p-4 rounded-2xl text-center"><i class="fa-solid fa-heart-pulse text-rose-400 mb-1"></i><div class="text-xl">${data.sentiment}%</div><div class="text-[8px] opacity-60 uppercase">好評率</div></div>
+                            <div class="bg-black/20 p-4 rounded-2xl text-center"><i class="fa-solid fa-fire-flame-curved text-orange-400 mb-1"></i><div class="text-xl">${data.threads_count}</div><div class="text-[8px] opacity-60 uppercase">討論熱度</div></div>
+                            <div class="bg-black/20 p-4 rounded-2xl text-center"><i class="fa-solid fa-location-dot text-emerald-400 mb-1"></i><div class="text-[11px] mt-1 uppercase">${artist.stage}</div><div class="text-[8px] opacity-60 uppercase">表演舞台</div></div>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-10 custom-scrollbar space-y-10 bg-[#050505]">
+                        <section>
+                            <h4 class="text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em] mb-4">現場關鍵字標籤</h4>
+                            <div class="flex flex-wrap gap-2">
+                                ${data.hot_keywords.map(kw => `<span class="px-4 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-300">#${kw}</span>`).join('')}
+                                <span class="px-4 py-1.5 rounded-lg bg-orange-600/10 border border-orange-600/20 text-xs font-bold text-orange-500">#大港20週年</span>
+                            </div>
+                        </section>
+                        <section>
+                            <h4 class="text-lg font-black tracking-tighter uppercase flex items-center gap-2 mb-6"> <i class="fa-solid fa-comments text-orange-600"></i> AI 聚合 Threads 評價 </h4>
+                            <div class="space-y-4">
+                                ${data.reviews.map(r => `
+                                    <div class="bg-zinc-900/50 p-6 rounded-[2rem] border border-zinc-800/50 hover:border-zinc-700 transition-colors">
+                                        <div class="flex justify-between items-center mb-3">
+                                            <div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gradient-to-br ${artist.color} opacity-80"></div><span class="text-sm font-black text-orange-500">${r.user}</span></div>
+                                            <span class="text-[9px] text-zinc-700 font-mono">LIVE FEED</span>
+                                        </div>
+                                        <p class="text-zinc-300 text-sm leading-relaxed font-medium mb-4">${r.text}</p>
+                                        <div class="flex items-center gap-4 text-[10px] font-black text-zinc-600"><span>❤️ ${r.likes}</span><span>💬 ${Math.floor(r.likes / 4)}</span></div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </section>
+                        <div class="p-8 rounded-[2.5rem] bg-zinc-900 border border-zinc-800 text-center">
+                            <p class="text-zinc-500 text-[10px] font-bold mb-4 italic">內容經由 AI 即時從社群媒體摘要整理，僅供大港開唱 20 週年內部參考。</p>
+                            <button onclick="closeModal()" class="w-full bg-white text-black py-4 rounded-2xl font-black text-sm tracking-[0.3em] hover:bg-orange-600 hover:text-white transition-all">關閉觀測</button>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                modalContent.innerHTML = `<div class="p-20 text-center text-zinc-500"><i class="fa-solid fa-triangle-exclamation text-4xl mb-4"></i><p>AI 觀測連線失敗。請檢查網路或稍後再試。</p><button onclick="closeModal()" class="mt-4 px-6 py-2 bg-zinc-800 rounded-xl">返回</button></div>`;
+            }
+        }
+
+        function closeModal() { modalOverlay.classList.add('hidden'); document.body.style.overflow = 'auto'; }
+        function setStage(stage) { activeStage = stage; renderFilters(); renderArtists(); }
+        searchInput.addEventListener('input', (e) => { searchTerm = e.target.value; renderArtists(); });
+        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+        renderFilters();
+        renderArtists();
+    </script>
+</body>
+</html>
